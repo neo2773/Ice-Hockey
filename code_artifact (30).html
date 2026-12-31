@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מרכז המשחקים | Game Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Rubik', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(ellipse at top, #0f2544 0%, #091120 48%, #040812 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    .hub-card {
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.88), rgba(9, 14, 26, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .hub-card.playable:hover {
+      transform: translateY(-6px);
+      border-color: rgba(56, 189, 248, 0.72);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6), 0 0 28px rgba(14, 165, 233, 0.28);
+    }
+
+    .ice-title {
+      background: linear-gradient(180deg, #ffffff 0%, #bae6fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(14, 165, 233, 0.45));
+    }
+
+    .hub-bar-tab {
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .hub-bar-tab:hover, .hub-bar-tab.active {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .lb-game-tab {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.8);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .lb-game-tab.active {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .lb-row.me {
+      border-color: rgba(56, 189, 248, 0.75);
+      background: rgba(14, 165, 233, 0.2);
+    }
+
+    .avatar-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.85);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .avatar-btn.active {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.3);
+    }
+  </style>
+</head>
+<body class="px-4 py-6 sm:px-8 sm:py-10">
+
+  <div class="max-w-6xl mx-auto">
+
+    <!-- Top Tab Bar -->
+    <div class="flex items-center justify-between gap-3 flex-wrap rounded-2xl px-4 py-3 mb-8 bg-slate-900/85 border border-sky-400/30 shadow-xl">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" id="tabLeaderboard" class="hub-bar-tab" onclick="openDrawer('leaderboard')">🏆 Leaderboard</button>
+        <button type="button" id="tabAnnouncements" class="hub-bar-tab" onclick="openDrawer('announcements')">📢 מודעות</button>
+        <button type="button" id="tabAccount" class="hub-bar-tab" onclick="openDrawer('account')">🔐 שם משתמש</button>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="topAvatar" class="text-xl">🏒</span>
+        <span id="topUsername" class="text-sm font-black text-white">לא מחובר (אורח)</span>
+        <span id="topStats" class="text-xs font-bold text-sky-300">0 נצ׳ • 0 גולים</span>
+        <button type="button" id="logoutBtn" onclick="logoutUser()" class="hidden rounded-lg px-2.5 py-1 text-xs font-extrabold bg-rose-500/20 border border-rose-400/40 text-rose-200 cursor-pointer">
+          התנתק
+        </button>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header class="text-center mb-10">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs sm:text-sm font-bold mb-4">
+        <span>🎮</span>
+        <span>אוסף המשחקים שלי</span>
+      </div>
+      <h1 class="text-4xl sm:text-6xl font-black ice-title tracking-tight">מרכז המשחקים</h1>
+      <p class="text-slate-300 text-sm sm:text-base mt-3 max-w-xl mx-auto font-medium">
+        בחר משחק מהרשימה ולחץ עליו כדי להיכנס ישר לזירה ולהתחיל לשחק!
+      </p>
+    </header>
+
+    <!-- Games Grid -->
+    <main class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      <!-- Card 1: Ice Hockey Pro -->
+      <a href="ice_hockey_pro.html" class="hub-card playable rounded-3xl overflow-hidden flex flex-col group cursor-pointer no-underline">
+        <div class="relative h-48 w-full overflow-hidden bg-slate-900">
+          <svg viewBox="0 0 400 220" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="rinkBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e0f2fe" />
+                <stop offset="50%" stop-color="#f8fafc" />
+                <stop offset="100%" stop-color="#bae6fd" />
+              </linearGradient>
+            </defs>
+            <rect width="400" height="220" fill="#0b1220" />
+            <rect x="18" y="20" width="364" height="180" rx="34" fill="url(#rinkBg)" stroke="#94a3b8" stroke-width="5" />
+            <rect x="135" y="22" width="5" height="176" fill="#1d4ed8" opacity="0.75" />
+            <rect x="260" y="22" width="5" height="176" fill="#1d4ed8" opacity="0.75" />
+            <line x1="200" y1="22" x2="200" y2="198" stroke="#dc2626" stroke-width="4" stroke-dasharray="10 8" />
+            <circle cx="200" cy="110" r="32" fill="none" stroke="#1d4ed8" stroke-width="3.5" />
+            <circle cx="200" cy="110" r="5" fill="#dc2626" />
+            <ellipse cx="200" cy="134" rx="8" ry="5" fill="#0f172a" stroke="#fde047" stroke-width="2" />
+          </svg>
+          <span class="absolute top-3 right-3 px-3 py-1 rounded-full bg-emerald-500/90 text-white text-xs font-extrabold shadow-lg">
+            זמין עכשיו
+          </span>
+        </div>
+        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-black text-white group-hover:text-sky-300 transition-colors">הוקי קרח פרו</h2>
+            <p class="text-slate-300 text-sm mt-1.5 leading-relaxed">
+              ישראל מול קנדה! 2×2, 3×3, 4×4, ספסל מחליפים, פנדלים, אונליין 1v1 ובעיטות Power Shot.
+            </p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-white/10">
+            <span class="text-xs font-bold text-sky-300">ספורט • אונליין / 2 שחקנים</span>
+            <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-l from-sky-500 to-blue-600 text-white text-sm font-extrabold shadow-md group-hover:brightness-110 transition">
+              <span>שחק</span>
+              <span>←</span>
+            </span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 2: Soccer Pro 3D -->
+      <a href="soccer_penalty.html" class="hub-card playable rounded-3xl overflow-hidden flex flex-col group cursor-pointer no-underline">
+        <div class="relative h-48 w-full overflow-hidden bg-emerald-950">
+          <svg viewBox="0 0 400 220" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" xmlns="http://www.w3.org/2000/svg">
+            <rect width="400" height="220" fill="#0f172a" />
+            <rect x="0" y="95" width="400" height="125" fill="#15803d" />
+            <rect x="78" y="34" width="244" height="118" fill="rgba(255,255,255,0.08)" stroke="#ffffff" stroke-width="6" />
+            <circle cx="200" cy="182" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="3" />
+            <text x="200" y="122" text-anchor="middle" font-size="38">⚽</text>
+          </svg>
+          <span class="absolute top-3 right-3 px-3 py-1 rounded-full bg-emerald-500/90 text-white text-xs font-extrabold shadow-lg">
+            משחק מלא + פנדלים
+          </span>
+        </div>
+        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-black text-white group-hover:text-sky-300 transition-colors">כדורגל פרו 3D</h2>
+            <p class="text-slate-300 text-sm mt-1.5 leading-relaxed">
+              משחק כדורגל תלת־ממדי שלם! שופט חי, חוקי FIFA, מסירות, סקילים, Power Shot למעלה ודו־קרב פנדלים.
+            </p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-white/10">
+            <span class="text-xs font-bold text-emerald-300">3D • משחק מלא + פנדלים</span>
+            <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-l from-emerald-500 to-green-600 text-white text-sm font-extrabold shadow-md group-hover:brightness-110 transition">
+              <span>שחק</span>
+              <span>←</span>
+            </span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 3: New York Superhuman City -->
+      <a href="superhuman_city.html" class="hub-card playable rounded-3xl overflow-hidden flex flex-col group cursor-pointer no-underline">
+        <div class="relative h-48 w-full overflow-hidden bg-slate-950">
+          <svg viewBox="0 0 400 220" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="nycSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0b1f44" />
+                <stop offset="60%" stop-color="#7c2d12" />
+                <stop offset="100%" stop-color="#fb923c" />
+              </linearGradient>
+            </defs>
+            <rect width="400" height="220" fill="url(#nycSky)" />
+            <circle cx="310" cy="76" r="24" fill="#fde047" opacity="0.85" />
+            <rect x="24" y="88" width="44" height="132" fill="#0f172a" />
+            <rect x="78" y="42" width="54" height="178" fill="#1e293b" />
+            <rect x="142" y="68" width="48" height="152" fill="#0f172a" />
+            <rect x="200" y="28" width="58" height="192" fill="#111827" />
+            <rect x="200" y="24" width="58" height="6" fill="#facc15" />
+            <rect x="268" y="64" width="46" height="156" fill="#1e293b" />
+            <rect x="314" y="154" width="86" height="66" fill="#0c4a6e" />
+            <path d="M310 154 Q355 128 400 154" fill="none" stroke="#e2e8f0" stroke-width="2.5" />
+          </svg>
+          <span class="absolute top-3 right-3 px-3 py-1 rounded-full bg-amber-500/95 text-slate-950 text-xs font-black shadow-lg">
+            חדש • 3D
+          </span>
+        </div>
+        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-black text-white group-hover:text-sky-300 transition-colors">NEW YORK: SUPERHUMAN CITY</h2>
+            <p class="text-slate-300 text-sm mt-1.5 leading-relaxed">
+              עולם פתוח 3D עם 37 דמויות, 5 תקיפות מיוחדות (F/Q/E/R/C), רדיפת רכב פושעים וקפיצת Z, גגות בטון וחדרים מאחורי כל חלון.
+            </p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-white/10">
+            <span class="text-xs font-bold text-amber-300">3D • Open World / קרב / הרס</span>
+            <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-l from-amber-500 to-orange-600 text-white text-sm font-extrabold shadow-md group-hover:brightness-110 transition">
+              <span>שחק</span>
+              <span>←</span>
+            </span>
+          </div>
+        </div>
+      </a>
+
+    </main>
+
+    <footer class="text-center text-xs text-slate-500 mt-12">
+      קבצים נדרשים באותה תיקייה: <span dir="ltr">index.html</span>, <span dir="ltr">ice_hockey_pro.html</span>, <span dir="ltr">soccer_penalty.html</span>, <span dir="ltr">superhuman_city.html</span>.
+    </footer>
+  </div>
+
+  <!-- Drawer Modal -->
+  <div id="drawerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-md p-4" onclick="if(event.target===this) closeDrawer()">
+    <div class="w-full max-w-lg max-h-[86vh] overflow-y-auto rounded-3xl p-6 bg-slate-900 border border-sky-400/40 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 id="drawerTitle" class="text-xl font-black text-sky-300">🏆 Leaderboard</h2>
+        <button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-xl bg-white/10 text-white font-black cursor-pointer">✕</button>
+      </div>
+
+      <div id="secLeaderboard" class="hidden flex-col gap-3">
+        <div class="flex gap-1.5 flex-wrap" id="gameFilterTabs">
+          <button type="button" class="lb-game-tab active" data-g="all" onclick="setGameFilter('all')">הכל</button>
+          <button type="button" class="lb-game-tab" data-g="hockey" onclick="setGameFilter('hockey')">🏒 הוקי קרח</button>
+          <button type="button" class="lb-game-tab" data-g="soccer" onclick="setGameFilter('soccer')">⚽ כדורגל פרו</button>
+          <button type="button" class="lb-game-tab" data-g="city" onclick="setGameFilter('city')">🦸 Superhuman City</button>
+        </div>
+        <div id="lbCount" class="text-xs font-extrabold text-emerald-300">0 שחקנים</div>
+        <div id="lbList" class="flex flex-col gap-2"></div>
+      </div>
+
+      <div id="secAnnouncements" class="hidden flex-col gap-2.5">
+        <div class="rounded-xl p-3 bg-slate-800/75 border border-white/10 text-sm">
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black ml-2">חדש</span>
+          <strong>NEW YORK: SUPERHUMAN CITY 3D</strong> — עולם פתוח, רדיפת רכב פושעים וקפיצת נטרול ב־Z.
+        </div>
+        <div class="rounded-xl p-3 bg-slate-800/75 border border-white/10 text-sm">
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black ml-2">עדכון</span>
+          <strong>כדורגל פרו 3D</strong> — שופט חי, חוקי FIFA, סקילים ו־Power Shot למעלה.
+        </div>
+        <div class="rounded-xl p-3 bg-slate-800/75 border border-white/10 text-sm">
+          <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-xs font-black ml-2">פרו</span>
+          <strong>הוקי קרח פרו</strong> — ספסל מחליפים, שידור חוזר ואונליין 1v1.
+        </div>
+      </div>
+
+      <div id="secAccount" class="hidden flex-col gap-3">
+        <div class="flex gap-2">
+          <button type="button" id="modeReg" onclick="setAuthMode('register')" class="flex-1 py-2 rounded-xl bg-sky-500 text-white text-xs font-black cursor-pointer">יצירת משתמש</button>
+          <button type="button" id="modeLog" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-black cursor-pointer">התחברות</button>
+        </div>
+        <input id="inpUser" maxlength="18" placeholder="שם משתמש..." class="w-full rounded-xl bg-slate-950 border border-sky-400/35 px-3 py-2.5 text-sm font-bold text-white" />
+        <input id="inpPass" type="password" maxlength="32" placeholder="סיסמה (לפחות 4 תווים)..." class="w-full rounded-xl bg-slate-950 border border-sky-400/35 px-3 py-2.5 text-sm font-bold text-white" />
+        <div id="avatarRow" class="flex gap-2 flex-wrap"></div>
+        <button type="button" id="authSubmit" onclick="submitAuth()" class="w-full py-2.5 rounded-xl bg-gradient-to-l from-sky-500 to-blue-600 text-white text-sm font-black cursor-pointer">
+          צור משתמש ושמור
+        </button>
+        <div id="authMsg" class="text-xs font-bold text-emerald-300 min-h-[18px]"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const AVATARS = ['🏒', '🦸', '⚽', '🔥', '👑', '⚡'];
+    const ACC_KEY = 'hub_accounts_v1';
+    const SES_KEY = 'hub_active_user_v1';
+    let accounts = [];
+    let currentUser = null;
+    let selectedAvatar = '🏒';
+    let authMode = 'register';
+    let gameFilter = 'all';
+
+    function hashPw(pw) {
+      let h = 2166136261;
+      for (let i = 0; i < pw.length; i++) {
+        h ^= pw.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function loadAccounts() {
+      try {
+        const raw = localStorage.getItem(ACC_KEY);
+        if (raw) accounts = JSON.parse(raw) || [];
+        const active = localStorage.getItem(SES_KEY);
+        const found = accounts.find(a => a.username === active);
+        if (found) {
+          currentUser = found.username;
+          selectedAvatar = found.avatar || '🏒';
+        }
+      } catch (_) {}
+    }
+
+    function saveAccounts() {
+      try {
+        localStorage.setItem(ACC_KEY, JSON.stringify(accounts));
+        if (currentUser) localStorage.setItem(SES_KEY, currentUser);
+        else localStorage.removeItem(SES_KEY);
+      } catch (_) {}
+    }
+
+    function openDrawer(sec) {
+      const modal = document.getElementById('drawerModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      document.getElementById('tabLeaderboard').classList.toggle('active', sec === 'leaderboard');
+      document.getElementById('tabAnnouncements').classList.toggle('active', sec === 'announcements');
+      document.getElementById('tabAccount').classList.toggle('active', sec === 'account');
+      document.getElementById('secLeaderboard').classList.toggle('hidden', sec !== 'leaderboard');
+      document.getElementById('secLeaderboard').classList.toggle('flex', sec === 'leaderboard');
+      document.getElementById('secAnnouncements').classList.toggle('hidden', sec !== 'announcements');
+      document.getElementById('secAnnouncements').classList.toggle('flex', sec === 'announcements');
+      document.getElementById('secAccount').classList.toggle('hidden', sec !== 'account');
+      document.getElementById('secAccount').classList.toggle('flex', sec === 'account');
+      document.getElementById('drawerTitle').innerText =
+        sec === 'leaderboard' ? '🏆 Leaderboard — כל המשחקים' :
+        sec === 'announcements' ? '📢 מודעות על משחקים חדשים' : '🔐 שם משתמש וסיסמה';
+      renderUI();
+    }
+
+    function closeDrawer() {
+      const modal = document.getElementById('drawerModal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+      document.querySelectorAll('.hub-bar-tab').forEach(b => b.classList.remove('active'));
+    }
+
+    function setGameFilter(g) {
+      gameFilter = g;
+      document.querySelectorAll('#gameFilterTabs .lb-game-tab').forEach(b => b.classList.toggle('active', b.dataset.g === g));
+      renderUI();
+    }
+
+    function setAuthMode(m) {
+      authMode = m;
+      document.getElementById('modeReg').className = m === 'register'
+        ? 'flex-1 py-2 rounded-xl bg-sky-500 text-white text-xs font-black cursor-pointer'
+        : 'flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-black cursor-pointer';
+      document.getElementById('modeLog').className = m === 'login'
+        ? 'flex-1 py-2 rounded-xl bg-sky-500 text-white text-xs font-black cursor-pointer'
+        : 'flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-black cursor-pointer';
+      document.getElementById('authSubmit').innerText = m === 'register' ? 'צור משתמש ושמור' : 'התחבר לחשבון';
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      saveAccounts();
+      renderUI();
+    }
+
+    function submitAuth() {
+      const u = (document.getElementById('inpUser').value || '').trim().slice(0, 18);
+      const p = document.getElementById('inpPass').value || '';
+      const msg = document.getElementById('authMsg');
+      if (!u) { msg.className = 'text-xs font-bold text-rose-300'; msg.innerText = 'נא להזין שם משתמש.'; return; }
+      if (p.length < 4) { msg.className = 'text-xs font-bold text-rose-300'; msg.innerText = 'הסיסמה חייבת להכיל לפחות 4 תווים.'; return; }
+      const hash = hashPw(p);
+      const existing = accounts.find(a => a.username.toLowerCase() === u.toLowerCase());
+      if (authMode === 'register') {
+        if (existing) { msg.className = 'text-xs font-bold text-rose-300'; msg.innerText = 'שם המשתמש כבר קיים.'; return; }
+        accounts.push({ username: u, pwHash: hash, avatar: selectedAvatar, wins: 0, goals: 0 });
+        currentUser = u;
+        saveAccounts();
+        document.getElementById('inpPass').value = '';
+        msg.className = 'text-xs font-bold text-emerald-300'; msg.innerText = `✓ המשתמש ${u} נוצר והתחברת!`;
+      } else {
+        if (!existing || existing.pwHash !== hash) { msg.className = 'text-xs font-bold text-rose-300'; msg.innerText = 'שם משתמש או סיסמה שגויים.'; return; }
+        currentUser = existing.username;
+        selectedAvatar = existing.avatar || '🏒';
+        saveAccounts();
+        document.getElementById('inpPass').value = '';
+        msg.className = 'text-xs font-bold text-emerald-300'; msg.innerText = `✓ ברוך השב, ${existing.username}!`;
+      }
+      renderUI();
+    }
+
+    function renderUI() {
+      const acc = accounts.find(a => a.username === currentUser);
+      document.getElementById('topAvatar').innerText = acc ? (acc.avatar || '🏒') : '🏒';
+      document.getElementById('topUsername').innerText = acc ? `${acc.username} (מחובר)` : 'לא מחובר (אורח)';
+      document.getElementById('topStats').innerText = acc ? `${acc.wins || 0} נצ׳ • ${acc.goals || 0} גולים` : 'התחבר להופעה בלידרבורד';
+      document.getElementById('logoutBtn').classList.toggle('hidden', !acc);
+
+      const avRow = document.getElementById('avatarRow');
+      avRow.innerHTML = '';
+      AVATARS.forEach(av => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'avatar-btn' + (selectedAvatar === av ? ' active' : '');
+        b.innerText = av;
+        b.onclick = () => {
+          selectedAvatar = av;
+          if (acc) { acc.avatar = av; saveAccounts(); }
+          renderUI();
+        };
+        avRow.appendChild(b);
+      });
+
+      const rows = accounts.map(a => {
+        const w = Number(a.wins) || 0, g = Number(a.goals) || 0;
+        const hPts = w * 3 + g, sPts = Math.round(w * 2.5 + g * 0.8), cPts = Math.round(w * 4 + g * 1.5);
+        const pts = gameFilter === 'hockey' ? hPts : gameFilter === 'soccer' ? sPts : gameFilter === 'city' ? cPts : hPts + sPts + cPts;
+        return { ...a, pts, hPts, sPts, cPts };
+      }).sort((a, b) => b.pts - a.pts);
+
+      document.getElementById('lbCount').innerText = `${rows.length} שחקנים`;
+      const lbList = document.getElementById('lbList');
+      if (!rows.length) {
+        lbList.innerHTML = '<div class="lb-row text-slate-400 justify-center">עדיין אין שחקנים רשומים. לחץ על "שם משתמש" ליצירת חשבון.</div>';
+      } else {
+        lbList.innerHTML = rows.slice(0, 10).map((r, i) => {
+          const isMe = currentUser && r.username === currentUser;
+          const info = gameFilter === 'hockey' ? `${r.pts} נק׳ (🏒 ${r.wins || 0} נצ׳)`
+            : gameFilter === 'soccer' ? `${r.pts} נק׳ (⚽ ${r.goals || 0} גולים)`
+            : gameFilter === 'city' ? `${r.pts} נק׳ (🦸 משימות)`
+            : `${r.pts} נק׳ • 🏒${r.hPts} ⚽${r.sPts} 🦸${r.cPts}`;
+          return `<div class="lb-row ${isMe ? 'me' : ''}"><span>#${i + 1} ${r.avatar || '🏒'} ${r.username}${isMe ? ' (אתה)' : ''}</span><span class="text-amber-300">${info}</span></div>`;
+        }).join('');
+      }
+    }
+
+    loadAccounts();
+    renderUI();
+  </script>
+</body>
+</html>
