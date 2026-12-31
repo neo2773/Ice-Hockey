@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>כדורגל פרו 3D | Soccer Pro 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #040914;
+      font-family: 'Rubik', system-ui, -apple-system, sans-serif;
+      color: #f8fafc; touch-action: none;
+    }
+    #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; cursor: crosshair; }
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(10, 17, 32, 0.88), rgba(5, 10, 22, 0.94));
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.58);
+    }
+    .hud-btn {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.30);
+      backdrop-filter: blur(10px);
+      transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+      cursor: pointer;
+    }
+    .hud-btn:hover { background: rgba(30, 41, 59, 0.96); border-color: rgba(56, 189, 248, 0.72); transform: translateY(-1px); }
+    .pill-opt { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.25); cursor: pointer; }
+    .pill-opt.active { background: linear-gradient(135deg, #059669, #10b981); border-color: rgba(110, 231, 183, 0.85); color: #fff; }
+    #topBanner { transition: opacity 0.2s ease, transform 0.2s ease; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="menuOverlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 overflow-y-auto" style="background: radial-gradient(ellipse at center, rgba(6, 78, 59, 0.16) 0%, rgba(2, 6, 23, 0.72) 100%);">
+    <div class="glass-panel rounded-3xl p-5 sm:p-7 max-w-4xl w-full flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold mb-1.5">
+            ⚽ 3D STADIUM ENGINE • שופט חי • חוקי FIFA • סקילים
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white">כדורגל פרו <span class="text-emerald-400">3D</span></h1>
+          <p class="text-slate-300 text-xs sm:text-sm mt-1">
+            שחקנים אנושיים, חצים מעל השחקן והיריב, כיוון מלא בפאול, קרנות, נבדל, מסירות, 3 סקילים ו־Power Shot למעלה!
+          </p>
+        </div>
+        <button onclick="openGameHub()" class="hud-btn rounded-2xl px-4 py-2 text-xs sm:text-sm font-extrabold text-amber-300">
+          🎮 מרכז המשחקים
+        </button>
+      </div>
+
+      <div id="menuPreviewNotice" class="hidden rounded-2xl px-4 py-2.5 bg-amber-500/15 border border-amber-400/45 text-amber-200 text-xs sm:text-sm font-bold text-center"></div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <button onclick="startGame('match')" class="rounded-2xl p-3.5 bg-gradient-to-l from-emerald-500 to-green-600 text-right cursor-pointer">
+          <div class="text-base sm:text-lg font-black text-white">⚽ משחק מלא</div>
+          <div class="text-[11px] text-emerald-100 mt-0.5">2 מחציות • שופט וחוקים מלאים</div>
+        </button>
+        <button onclick="startGame('2p')" class="rounded-2xl p-3.5 bg-gradient-to-l from-rose-500 to-red-600 text-right cursor-pointer">
+          <div class="text-base sm:text-lg font-black text-white">👥 2 שחקנים</div>
+          <div class="text-[11px] text-rose-100 mt-0.5">1v1 על אותה מקלדת</div>
+        </button>
+        <button onclick="startGame('penalty')" class="rounded-2xl p-3.5 bg-gradient-to-l from-amber-500 to-orange-600 text-right cursor-pointer">
+          <div class="text-base sm:text-lg font-black text-white">🎯 פנדלים 3D</div>
+          <div class="text-[11px] text-amber-100 mt-0.5">דו־קרב מאחורי הבועט</div>
+        </button>
+        <button onclick="startGame('training')" class="rounded-2xl p-3.5 bg-gradient-to-l from-sky-500 to-blue-600 text-right cursor-pointer">
+          <div class="text-base sm:text-lg font-black text-white">🔥 אימון חופשי</div>
+          <div class="text-[11px] text-sky-100 mt-0.5">תרגול סקילים ו־Power Shot</div>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-slate-900/65 border border-white/10 p-4 flex flex-col gap-3">
+          <div class="text-sm font-black text-emerald-300">🏳️ בחירת נבחרות</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">הנבחרת שלך (בית)</label>
+              <select id="homeTeamSelect" onchange="onTeamSelectChange()" class="w-full rounded-xl bg-slate-950 border border-emerald-400/40 px-3 py-2 text-sm font-bold text-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">נבחרת היריב (חוץ)</label>
+              <select id="awayTeamSelect" onchange="onTeamSelectChange()" class="w-full rounded-xl bg-slate-950 border border-rose-400/40 px-3 py-2 text-sm font-bold text-white"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/65 border border-white/10 p-4 flex flex-col gap-3">
+          <div class="text-sm font-black text-sky-300">⚙️ הגדרות משחק</div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-300">גודל קבוצה:</span>
+            <div class="flex gap-1.5" id="sizeBtns">
+              <button onclick="setTeamSize(3)" data-val="3" class="pill-opt rounded-xl px-3 py-1 text-xs font-black">3×3</button>
+              <button onclick="setTeamSize(4)" data-val="4" class="pill-opt active rounded-xl px-3 py-1 text-xs font-black">4×4</button>
+              <button onclick="setTeamSize(5)" data-val="5" class="pill-opt rounded-xl px-3 py-1 text-xs font-black">5×5</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-300">רמת קושי:</span>
+            <div class="flex gap-1.5" id="diffBtns">
+              <button onclick="setDifficulty('easy')" data-val="easy" class="pill-opt rounded-xl px-3 py-1 text-xs font-black">קל</button>
+              <button onclick="setDifficulty('normal')" data-val="normal" class="pill-opt active rounded-xl px-3 py-1 text-xs font-black">רגיל</button>
+              <button onclick="setDifficulty('hard')" data-val="hard" class="pill-opt rounded-xl px-3 py-1 text-xs font-black">קשה</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-300">אורך מחצית:</span>
+            <div class="flex gap-1.5" id="durBtns">
+              <button onclick="setHalfLength(60)" data-val="60" class="pill-opt rounded-xl px-3 py-1 text-xs font-black">60ש'</button>
+              <button onclick="setHalfLength(90)" data-val="90" class="pill-opt active rounded-xl px-3 py-1 text-xs font-black">90ש'</button>
+              <button onclick="setHalfLength(120)" data-val="120" class="pill-opt rounded-xl px-3 py-1 text-xs font-black">120ש'</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameHud" class="fixed inset-0 z-20 pointer-events-none hidden flex-col justify-between p-3 sm:p-4">
+    <div class="flex flex-col items-center gap-2">
+      <div class="w-full flex items-center justify-between gap-2 flex-wrap">
+        <div class="pointer-events-auto flex items-center gap-1.5">
+          <button onclick="returnToMenu()" class="hud-btn rounded-xl px-3 py-2 text-xs font-extrabold text-white">← תפריט</button>
+          <button onclick="openGameHub()" class="hud-btn rounded-xl px-3 py-2 text-xs font-extrabold text-amber-300">🎮 משחקים</button>
+        </div>
+
+        <div class="glass-panel rounded-2xl px-4 py-1.5 flex items-center gap-3 sm:gap-4 border-emerald-400/35">
+          <div class="flex items-center gap-2">
+            <span id="hudHomeFlag" class="text-lg">🇮🇱</span>
+            <span id="hudHomeName" class="text-xs sm:text-sm font-black text-white">ישראל</span>
+            <span id="hudHomeScore" class="text-2xl sm:text-3xl font-black text-emerald-400 min-w-[24px] text-center" dir="ltr">0</span>
+          </div>
+          <div class="flex flex-col items-center px-3 border-x border-white/15">
+            <span id="hudClock" class="text-lg sm:text-xl font-black text-sky-300 leading-none" dir="ltr">01:30</span>
+            <span id="hudHalf" class="text-[10px] font-bold text-slate-300 mt-0.5">מחצית 1</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="hudAwayScore" class="text-2xl sm:text-3xl font-black text-rose-400 min-w-[24px] text-center" dir="ltr">0</span>
+            <span id="hudAwayName" class="text-xs sm:text-sm font-black text-white">ארגנטינה</span>
+            <span id="hudAwayFlag" class="text-lg">🇦🇷</span>
+          </div>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-1.5">
+          <button onclick="cycleCamera()" id="camBtn" class="hud-btn rounded-xl px-3 py-2 text-xs font-extrabold text-sky-300">🎥 שידור</button>
+          <button onclick="toggleMute()" id="muteBtn" class="hud-btn rounded-xl px-2.5 py-2 text-xs font-extrabold text-white">🔊</button>
+        </div>
+      </div>
+
+      <div id="topBanner" class="opacity-0 scale-90 glass-panel rounded-2xl px-6 py-2 text-center border-2 border-orange-400/80 shadow-xl">
+        <div id="topBannerTitle" class="text-lg sm:text-2xl font-black text-amber-300 tracking-tight">POWER SHOT! 🔥</div>
+        <div id="topBannerSub" class="text-[11px] sm:text-xs font-bold text-slate-200">בעיטת פצצה אדירה לעבר השער!</div>
+      </div>
+    </div>
+
+    <div class="flex items-end justify-between gap-3 flex-wrap">
+      <div class="glass-panel rounded-2xl p-3 w-56 sm:w-64 pointer-events-auto">
+        <div class="flex items-center justify-between text-[11px] font-extrabold mb-1">
+          <span id="hudPlayerLabel" class="text-emerald-300">#10 • חלוץ</span>
+          <span id="hudChargePct" class="text-amber-300" dir="ltr">0%</span>
+        </div>
+        <div class="relative w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-white/10 mb-2">
+          <div id="hudChargeBar" class="h-full" style="width:0%; background:linear-gradient(90deg,#38bdf8,#10b981,#facc15,#f97316);"></div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-bold mb-1">
+          <span class="text-sky-300">ספרינט (Shift)</span>
+          <span id="hudStaminaVal" class="text-slate-200" dir="ltr">100%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+          <div id="hudStaminaBar" class="h-full bg-gradient-to-l from-sky-400 to-emerald-400" style="width:100%;"></div>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto hidden md:flex items-center gap-1.5">
+        <button onclick="triggerSkill(p1Active, 'roulette')" class="hud-btn rounded-xl px-3 py-2 text-center border-cyan-400/45">
+          <div class="text-[10px] font-black text-cyan-300">F • SKILL</div>
+          <div class="text-[11px] font-black text-white">רולטה 360°</div>
+        </button>
+        <button onclick="triggerSkill(p1Active, 'stepover')" class="hud-btn rounded-xl px-3 py-2 text-center border-emerald-400/45">
+          <div class="text-[10px] font-black text-emerald-300">C • SKILL</div>
+          <div class="text-[11px] font-black text-white">פדלאדה</div>
+        </button>
+        <button onclick="triggerSkill(p1Active, 'rainbow')" class="hud-btn rounded-xl px-3 py-2 text-center border-amber-400/45">
+          <div class="text-[10px] font-black text-amber-300">V • SKILL</div>
+          <div class="text-[11px] font-black text-white">קשת מעל הראש</div>
+        </button>
+        <button onclick="performPass(p1Active, mouseWorld)" class="hud-btn rounded-xl px-3 py-2 text-center border-sky-400/45">
+          <div class="text-[10px] font-black text-sky-300">R / ימני</div>
+          <div class="text-[11px] font-black text-white">מסירה</div>
+        </button>
+        <button onclick="performTackle(p1Active)" class="hud-btn rounded-xl px-3 py-2 text-center border-rose-400/45">
+          <div class="text-[10px] font-black text-rose-300">E</div>
+          <div class="text-[11px] font-black text-white">גליץ'</div>
+        </button>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-1.5 hidden sm:block">
+        <canvas id="radarCanvas" width="168" height="104" class="rounded-xl block"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div id="endModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+    <div class="glass-panel rounded-3xl p-7 max-w-md w-full text-center flex flex-col gap-4 border-emerald-400/45">
+      <div class="text-4xl">🏆</div>
+      <h2 id="endTitle" class="text-3xl font-black text-white">סיום המשחק!</h2>
+      <div id="endScore" class="text-2xl font-black text-emerald-400">ישראל 0 - 0 ארגנטינה</div>
+      <div class="flex gap-3 justify-center mt-2">
+        <button onclick="startGame(gameMode)" class="px-6 py-2.5 rounded-xl bg-gradient-to-l from-emerald-500 to-green-600 text-white font-black text-sm cursor-pointer">משחק חוזר</button>
+        <button onclick="returnToMenu()" class="px-5 py-2.5 rounded-xl bg-slate-800 text-white font-bold text-sm cursor-pointer">תפריט ראשי</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TEAMS = [
+      { id: 'isr', name: 'ישראל', flag: '🇮🇱', primary: 0x1d4ed8, secondary: 0xf8fafc, shorts: 0xf8fafc, gk: 0x10b981 },
+      { id: 'arg', name: 'ארגנטינה', flag: '🇦🇷', primary: 0x38bdf8, secondary: 0xf8fafc, shorts: 0x0f172a, gk: 0xf59e0b },
+      { id: 'bra', name: 'ברזיל', flag: '🇧🇷', primary: 0xfacc15, secondary: 0x16a34a, shorts: 0x1d4ed8, gk: 0x0f172a },
+      { id: 'fra', name: 'צרפת', flag: '🇫🇷', primary: 0x1e3a8a, secondary: 0xef4444, shorts: 0xf8fafc, gk: 0x8b5cf6 },
+      { id: 'esp', name: 'ספרד', flag: '🇪🇸', primary: 0xdc2626, secondary: 0xfacc15, shorts: 0x1e3a8a, gk: 0x06b6d4 },
+      { id: 'eng', name: 'אנגליה', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', primary: 0xf8fafc, secondary: 0xdc2626, shorts: 0x1e3a8a, gk: 0x22c55e }
+    ];
+    const HALF_L = 52, HALF_W = 34, GOAL_HALF_W = 5.4, GOAL_H = 3.8, BALL_R = 0.56, POWER_THRESH = 0.78, GRAVITY = 24;
+    let muted = false, audioCtx = null;
+    function playSFX(type) {
+      if (muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.frequency.setValueAtTime(type === 'whistle' ? 2800 : type === 'goal' ? 440 : 180, now);
+        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now); osc.stop(now + 0.24);
+      } catch (_) {}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060d1f);
+    scene.fog = new THREE.FogExp2(0x071022, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.4, 480);
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x064e3b, 0.85));
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.5);
+    dirLight.position.set(28, 68, 36); dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const pitch = new THREE.Mesh(
+      new THREE.PlaneGeometry(HALF_L * 2 + 6, HALF_W * 2 + 6),
+      new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 })
+    );
+    pitch.rotation.x = -Math.PI / 2; pitch.receiveShadow = true;
+    scene.add(pitch);
+
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    const midLine = new THREE.Mesh(new THREE.PlaneGeometry(0.45, HALF_W * 2), lineMat);
+    midLine.rotation.x = -Math.PI / 2; midLine.position.y = 0.03; scene.add(midLine);
+    const centerRing = new THREE.Mesh(new THREE.RingGeometry(8.8, 9.25, 36), lineMat);
+    centerRing.rotation.x = -Math.PI / 2; centerRing.position.y = 0.03; scene.add(centerRing);
+
+    for (const s of [-1, 1]) {
+      const postMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+      const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, GOAL_H, 8), postMat);
+      p1.position.set(s * HALF_L, GOAL_H / 2, -GOAL_HALF_W);
+      const p2 = p1.clone(); p2.position.z = GOAL_HALF_W;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, GOAL_HALF_W * 2, 8), postMat);
+      bar.rotation.x = Math.PI / 2; bar.position.set(s * HALF_L, GOAL_H, 0);
+      scene.add(p1, p2, bar);
+    }
+
+    function buildHumanMesh(teamCfg, role, num) {
+      const root = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: role === 'GK' ? teamCfg.gk : teamCfg.primary, roughness: 0.55 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.6 });
+      const bodyPivot = new THREE.Group(); bodyPivot.position.y = 1.48; root.add(bodyPivot);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.33, 0.88, 12), mat);
+      torso.position.y = 0.42; torso.castShadow = true; bodyPivot.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), skinMat);
+      head.position.y = 1.24; bodyPivot.add(head);
+      const legL = new THREE.Group(); legL.position.set(-0.2, -0.25, 0);
+      const legR = new THREE.Group(); legR.position.set(0.2, -0.25, 0);
+      const legGeo = new THREE.CylinderGeometry(0.13, 0.1, 1.0, 8);
+      const mL = new THREE.Mesh(legGeo, mat); mL.position.y = -0.5; legL.add(mL);
+      const mR = new THREE.Mesh(legGeo, mat); mR.position.y = -0.5; legR.add(mR);
+      bodyPivot.add(legL, legR);
+      root.userData = { bodyPivot, legL, legR };
+      scene.add(root);
+      return root;
+    }
+
+    const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 16, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }));
+    ballMesh.castShadow = true; scene.add(ballMesh);
+
+    const p1Arrow = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.95, 4), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
+    p1Arrow.rotation.x = Math.PI; scene.add(p1Arrow);
+    const oppArrow = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.95, 4), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    oppArrow.rotation.x = Math.PI; scene.add(oppArrow);
+
+    let gameMode = 'match', homeTeam = TEAMS[0], awayTeam = TEAMS[1], teamSize = 4, difficulty = 'normal', halfLength = 90;
+    let inMenu = true, matchEnded = false, half = 1, clock = 90, homeScore = 0, awayScore = 0, freezeTimer = 0;
+    let players = [], p1Active = null, p1Charging = false, p1Charge = 0, bannerTimer = 0;
+    const keys = new Set(), mouseWorld = new THREE.Vector3(20, 0, 0);
+    const ball = { x: 0, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, owner: null, pickupCD: 0, powerShot: false };
+
+    function showBanner(title, sub = '', color = '#f97316', dur = 1.4) {
+      const el = document.getElementById('topBanner');
+      document.getElementById('topBannerTitle').innerText = title;
+      document.getElementById('topBannerTitle').style.color = color;
+      document.getElementById('topBannerSub').innerText = sub;
+      el.style.opacity = '1'; el.style.transform = 'scale(1)'; bannerTimer = dur;
+    }
+
+    function openGameHub() {
+      if (window.location.href === 'about:srcdoc') {
+        const n = document.getElementById('menuPreviewNotice');
+        if (n) { n.innerText = 'פתח את game_hub.html מהעורך או העלה את הקבצים ל־GitHub.'; n.classList.remove('hidden'); }
+        return;
+      }
+      window.location.href = 'game_hub.html';
+    }
+
+    function populateTeamSelects() {
+      const h = document.getElementById('homeTeamSelect'), a = document.getElementById('awayTeamSelect');
+      TEAMS.forEach((t, i) => {
+        h.add(new Option(`${t.flag} ${t.name}`, i));
+        a.add(new Option(`${t.flag} ${t.name}`, i));
+      });
+      h.value = '0'; a.value = '1';
+    }
+    function onTeamSelectChange() {
+      homeTeam = TEAMS[+document.getElementById('homeTeamSelect').value || 0];
+      awayTeam = TEAMS[+document.getElementById('awayTeamSelect').value || 1];
+    }
+    function setTeamSize(s) { teamSize = s; document.querySelectorAll('#sizeBtns button').forEach(b => b.classList.toggle('active', +b.dataset.val === s)); }
+    function setDifficulty(d) { difficulty = d; document.querySelectorAll('#diffBtns button').forEach(b => b.classList.toggle('active', b.dataset.val === d)); }
+    function setHalfLength(sec) { halfLength = sec; document.querySelectorAll('#durBtns button').forEach(b => b.classList.toggle('active', +b.dataset.val === sec)); }
+    function cycleCamera() {}
+    function toggleMute() { muted = !muted; document.getElementById('muteBtn').innerText = muted ? '🔇' : '🔊'; }
+
+    function buildSquads() {
+      players.forEach(p => scene.remove(p.mesh)); players = [];
+      const sideH = half === 1 ? -1 : 1, sideA = -sideH;
+      players.push({ team: 'home', role: 'GK', num: 1, x: sideH * (HALF_L - 2.6), z: 0, vx: 0, vz: 0, facing: sideH === -1 ? Math.PI / 2 : -Math.PI / 2, stride: 0, stamina: 100, mesh: buildHumanMesh(homeTeam, 'GK', 1) });
+      players.push({ team: 'away', role: 'GK', num: 1, x: sideA * (HALF_L - 2.6), z: 0, vx: 0, vz: 0, facing: sideA === -1 ? Math.PI / 2 : -Math.PI / 2, stride: 0, stamina: 100, mesh: buildHumanMesh(awayTeam, 'GK', 1) });
+      for (let i = 0; i < teamSize; i++) {
+        const dz = (i - (teamSize - 1) / 2) * 11;
+        const hp = { team: 'home', role: i === 0 ? 'F' : 'M', num: 7 + i, x: sideH * (12 + i * 7), z: dz, vx: 0, vz: 0, facing: sideH === -1 ? Math.PI / 2 : -Math.PI / 2, stride: i, stamina: 100, mesh: buildHumanMesh(homeTeam, 'F', 7 + i) };
+        const ap = { team: 'away', role: i === 0 ? 'F' : 'M', num: 7 + i, x: sideA * (12 + i * 7), z: -dz, vx: 0, vz: 0, facing: sideA === -1 ? Math.PI / 2 : -Math.PI / 2, stride: i, stamina: 100, mesh: buildHumanMesh(awayTeam, 'F', 7 + i) };
+        if (i === 0) p1Active = hp;
+        players.push(hp, ap);
+      }
+      ball.owner = null; ball.x = 0; ball.y = BALL_R; ball.z = 0; ball.vx = 0; ball.vy = 0; ball.vz = 0;
+    }
+
+    function startGame(m) {
+      gameMode = m; inMenu = false; matchEnded = false; half = 1; clock = halfLength; homeScore = 0; awayScore = 0;
+      document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('gameHud').classList.remove('hidden'); document.getElementById('gameHud').classList.add('flex');
+      document.getElementById('hudHomeFlag').innerText = homeTeam.flag; document.getElementById('hudHomeName').innerText = homeTeam.name;
+      document.getElementById('hudAwayFlag').innerText = awayTeam.flag; document.getElementById('hudAwayName').innerText = awayTeam.name;
+      buildSquads(); playSFX('whistle'); showBanner('שריקת פתיחה! ⚽', '', '#10b981', 1.4);
+    }
+
+    function returnToMenu() { inMenu = true; document.getElementById('gameHud').classList.add('hidden'); document.getElementById('menuOverlay').classList.remove('hidden'); }
+
+    function performShot(shooter, power) {
+      if (!shooter || ball.owner !== shooter) return;
+      const isPower = power >= POWER_THRESH;
+      const tx = (half === 1 ? 1 : -1) * HALF_L;
+      const dx = tx - shooter.x, dz = (Math.random() - 0.5) * 8 - shooter.z, d = Math.hypot(dx, dz) || 1;
+      const spd = isPower ? 58 : 30 + power * 18;
+      ball.owner = null; ball.pickupCD = 0.25; ball.powerShot = isPower;
+      ball.vx = (dx / d) * spd; ball.vz = (dz / d) * spd; ball.vy = isPower ? 9.5 : 4.5;
+      if (isPower) showBanner('POWER SHOT! 🔥', 'בעיטת פצצה!', '#f97316', 1.1);
+      playSFX('kick');
+    }
+
+    function performPass(passer) {
+      if (!passer || ball.owner !== passer) return;
+      const mate = players.find(p => p.team === passer.team && p !== passer && p.role !== 'GK');
+      if (!mate) return performShot(passer, 0.4);
+      const dx = mate.x - passer.x, dz = mate.z - passer.z, d = Math.hypot(dx, dz) || 1;
+      ball.owner = null; ball.pickupCD = 0.16; ball.vx = (dx / d) * 32; ball.vz = (dz / d) * 32; ball.vy = 2.5;
+      p1Active = mate; playSFX('kick');
+    }
+
+    function performTackle(p) {
+      if (!p) return;
+      p.vx += Math.sin(p.facing) * 18; p.vz += Math.cos(p.facing) * 18;
+      if (ball.owner && ball.owner.team !== p.team && Math.hypot(ball.owner.x - p.x, ball.owner.z - p.z) < 4.5) {
+        ball.owner = p; showBanner('⚡ חטיפה!', '', '#38bdf8', 0.8);
+      }
+    }
+
+    function triggerSkill(p, type) {
+      if (!p || ball.owner !== p) return;
+      p.vx += Math.sin(p.facing) * 16; p.vz += Math.cos(p.facing) * 16;
+      if (type === 'rainbow') { ball.owner = null; ball.pickupCD = 0.35; ball.vy = 12; ball.vx = Math.sin(p.facing) * 18; ball.vz = Math.cos(p.facing) * 18; }
+      showBanner(`✨ ${type.toUpperCase()}!`, '', '#facc15', 0.9);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      keys.add(e.code);
+      if (inMenu || matchEnded) return;
+      if (e.code === 'Space') { if (p1Active && ball.owner === p1Active) p1Charging = true; else performTackle(p1Active); }
+      if (e.code === 'KeyR') performPass(p1Active);
+      if (e.code === 'KeyE') performTackle(p1Active);
+      if (e.code === 'KeyF') triggerSkill(p1Active, 'roulette');
+      if (e.code === 'KeyC') triggerSkill(p1Active, 'stepover');
+      if (e.code === 'KeyV') triggerSkill(p1Active, 'rainbow');
+    });
+    window.addEventListener('keyup', (e) => {
+      keys.delete(e.code);
+      if (e.code === 'Space' && p1Charging) { p1Charging = false; performShot(p1Active, p1Charge); p1Charge = 0; }
+    });
+
+    const radarCtx = document.getElementById('radarCanvas').getContext('2d');
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; const t = now * 0.001;
+      if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) document.getElementById('topBanner').style.opacity = '0';
+      if (inMenu) {
+        camera.position.set(Math.sin(t * 0.2) * 52, 30, Math.cos(t * 0.2) * 48); camera.lookAt(0, 1, 0);
+      } else if (!matchEnded) {
+        if (freezeTimer > 0) { freezeTimer -= dt; if (freezeTimer <= 0) buildSquads(); }
+        else {
+          if (gameMode === 'match' || gameMode === '2p') { clock -= dt; if (clock <= 0) { matchEnded = true; document.getElementById('endScore').innerText = `${homeTeam.name} ${homeScore} - ${awayScore} ${awayTeam.name}`; document.getElementById('endModal').classList.remove('hidden'); document.getElementById('endModal').classList.add('flex'); } }
+          if (p1Charging) p1Charge = Math.min(1, p1Charge + dt * 1.15);
+          if (p1Active) {
+            let mx = 0, mz = 0;
+            if (keys.has('KeyW') || keys.has('ArrowUp')) mz -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) mz += 1;
+            if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
+            if (mx || mz) { const l = Math.hypot(mx, mz); p1Active.vx += (mx / l) * 50 * dt; p1Active.vz += (mz / l) * 50 * dt; p1Active.facing = Math.atan2(mx, mz); }
+          }
+          for (const p of players) {
+            if (p !== p1Active && p.role !== 'GK') {
+              const tx = ball.owner === p ? (half === 1 ? HALF_L : -HALF_L) : ball.x;
+              const dx = tx - p.x, dz = ball.z - p.z, d = Math.hypot(dx, dz) || 1;
+              p.vx += (dx / d) * (ball.owner === p ? 34 : 22) * dt; p.vz += (dz / d) * (ball.owner === p ? 34 : 22) * dt;
+              p.facing = Math.atan2(dx, dz);
+            }
+            p.vx *= Math.pow(0.06, dt); p.vz *= Math.pow(0.06, dt);
+            p.x = Math.max(-HALF_L + 1, Math.min(HALF_L - 1, p.x + p.vx * dt));
+            p.z = Math.max(-HALF_W + 1, Math.min(HALF_W - 1, p.z + p.vz * dt));
+            p.mesh.position.set(p.x, 0, p.z); p.mesh.rotation.y = p.facing;
+          }
+          if (ball.pickupCD > 0) ball.pickupCD -= dt;
+          if (ball.owner) { ball.x = ball.owner.x + Math.sin(ball.owner.facing) * 1.2; ball.z = ball.owner.z + Math.cos(ball.owner.facing) * 1.2; ball.y = BALL_R; }
+          else {
+            ball.vy -= GRAVITY * dt; ball.x += ball.vx * dt; ball.z += ball.vz * dt; ball.y = Math.max(BALL_R, ball.y + ball.vy * dt);
+            ball.vx *= Math.pow(0.45, dt); ball.vz *= Math.pow(0.45, dt);
+            if (ball.pickupCD <= 0) {
+              const picker = players.find(p => p.role !== 'GK' && Math.hypot(p.x - ball.x, p.z - ball.z) < 2.1);
+              if (picker) { ball.owner = picker; if (picker.team === 'home') p1Active = picker; }
+            }
+            if (Math.abs(ball.x) > HALF_L) {
+              if (Math.abs(ball.z) < GOAL_HALF_W && ball.y < GOAL_H) {
+                if (ball.x > 0) homeScore++; else awayScore++;
+                showBanner('⚽ גוווול!', '', '#10b981', 1.5); freezeTimer = 1.5; ball.x = 0; ball.vx = 0; ball.vz = 0;
+              } else { ball.x = Math.sign(ball.x) * (HALF_L - 0.6); ball.vx *= -0.7; }
+            }
+            if (Math.abs(ball.z) > HALF_W) { ball.z = Math.sign(ball.z) * (HALF_W - 0.6); ball.vz *= -0.7; }
+          }
+        }
+        document.getElementById('hudHomeScore').innerText = homeScore; document.getElementById('hudAwayScore').innerText = awayScore;
+        document.getElementById('hudClock').innerText = `${String(Math.floor(Math.max(0, clock) / 60)).padStart(2, '0')}:${String(Math.floor(Math.max(0, clock) % 60)).padStart(2, '0')}`;
+        document.getElementById('hudChargeBar').style.width = `${Math.round(p1Charge * 100)}%`; document.getElementById('hudChargePct').innerText = `${Math.round(p1Charge * 100)}%`;
+        camera.position.lerp(new THREE.Vector3(ball.x * 0.6, 30, ball.z * 0.4 + 42), Math.min(1, dt * 5)); camera.lookAt(ball.x * 0.6, 1, ball.z * 0.4);
+      }
+      ballMesh.position.set(ball.x, ball.y, ball.z);
+      if (p1Active) p1Arrow.position.set(p1Active.x, 4.3 + Math.sin(t * 6) * 0.15, p1Active.z);
+      const opp = players.find(p => p.team === 'away' && p.role !== 'GK');
+      if (opp) oppArrow.position.set(opp.x, 4.3 + Math.sin(t * 6 + 1) * 0.15, opp.z);
+      radarCtx.fillStyle = '#064e3b'; radarCtx.fillRect(0, 0, 168, 104);
+      for (const p of players) { radarCtx.fillStyle = p.team === 'home' ? '#38bdf8' : '#fb7185'; radarCtx.beginPath(); radarCtx.arc(8 + (p.x + HALF_L) / (HALF_L * 2) * 152, 6 + (p.z + HALF_W) / (HALF_W * 2) * 92, 3, 0, Math.PI * 2); radarCtx.fill(); }
+      renderer.render(scene, camera);
+    }
+    window.onload = function () { populateTeamSelects(); buildSquads(); requestAnimationFrame(animate); };
+  </script>
+</body>
+</html>
